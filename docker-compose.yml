@@ -1,0 +1,38 @@
+# One command starts the Express app and PostgreSQL 17:  docker compose up --build
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: soundstop
+      POSTGRES_PASSWORD: soundstop
+      POSTGRES_DB: soundstop
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U soundstop -d soundstop"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 5000
+      DATABASE_URL: postgres://soundstop:soundstop@db:5432/soundstop
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-class-demo}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+      FIREBASE_API_KEY: ${FIREBASE_API_KEY:-}
+      FIREBASE_AUTH_DOMAIN: ${FIREBASE_AUTH_DOMAIN:-}
+      AUTO_SEED: "true"
+    ports:
+      - "5000:5000"
+
+volumes:
+  pgdata:
